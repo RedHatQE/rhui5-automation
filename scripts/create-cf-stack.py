@@ -39,7 +39,7 @@ argparser.add_argument('--boxed', help='RHUI-in-a-box', action='store_const', co
 argparser.add_argument('--launchpad-os', help='RHEL version for the launchpad. Practically only 8+.', type=int, default=9)
 argparser.add_argument('--launchpad-ami', help='AMI ID for the launchpad, to test an arbitrary OS. Must be in the given region, and x86_64.')
 argparser.add_argument('--launchpad-user', help='user (login) name for the launchpad as some OS AMIs might use a name different than RHEL AMIs do.')
-argparser.add_argument('--nfs', help='NFS', action='store_const', const=True, default=False)
+argparser.add_argument('--nfs', help='launch a sepatate NFS node; if not set, NFS will be set up on the RHUA', action='store_const', const=True, default=False)
 argparser.add_argument('--local-content', help='prepare for local content rather than content on a remote FS', action='store_const', const=True, default=False)
 argparser.add_argument('--test', help='test machine', action='store_const', const=True, default=False)
 argparser.add_argument('--clone', help='add another RHUA for a future clone or save&restore test', action='store_const', const=True, default=False)
