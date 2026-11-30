@@ -247,7 +247,8 @@ class TestRepo():
                                       self.containers["rh"]["id"],
                                       self.containers["rh"]["displayname"])
         # then a Quay container
-        Config.set_registry_credentials(RHUA, "quay", backup=False)
+        url = Config.get_registry_url("quay")
+        Config.set_registry_credentials(RHUA, "quay", [url], backup=False)
         RHUIManagerRepo.add_container(RHUA, self.containers["alt"]["quay"]["name"])
         # and finaly a Gitlab container
         url = Config.get_registry_url("gitlab")

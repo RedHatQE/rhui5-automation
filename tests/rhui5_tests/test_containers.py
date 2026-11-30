@@ -87,7 +87,10 @@ class TestClient():
                                       [""] + credentials)
         # second, add a container from Quay
         # get Quay credentials
-        credentials = Config.get_credentials(RHUA, "quay")
+        try:
+            credentials = Config.get_credentials(RHUA, "quay")
+        except RuntimeError:
+            credentials = []
         quay_url = Config.get_registry_url("quay")
         RHUIManagerRepo.add_container(RHUA,
                                       self.container_quay["name"],
