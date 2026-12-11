@@ -148,6 +148,21 @@ def test_09_cds_server_tokens():
     nginx_v = re.sub("[a-z :/]*", "", nginx_v_raw)
     nose.tools.ok_(nginx_v not in server_signature, msg=f"got: {server_signature}")
 
+def test_10_nginx_user():
+    """check if nginx worker processes run as nginx (not as root)"""
+    cmd = "cds ps aux"
+    _, stdout, _ = CDS.exec_command(cmd)
+    worker_process_info = [line for line in stdout.read().decode().splitlines() \
+                           if line.endswith("nginx: worker process")]
+    nose.tools.ok_(worker_process_info, msg="no such process")
+    process_users = [line.split()[0] for line in worker_process_info]
+    matches = [user == "nginx" for user in process_users]
+    nose.tools.ok_(all(matches), msg=f"not everything is running as nginx: {worker_process_info}")
+    # check the systemd drop-in
+    Expect.expect_retval(CDS, "cds test -f /usr/lib/systemd/system/nginx.service.d/rhui-logs.conf")
+    # check the config file
+    Expect.ping_pong(CDS, "cds cat /etc/nginx/nginx.conf", "user nginx nginx")
+
 def test_99_cleanup():
     """delete CDS and HAProxy nodes"""
     RHUIManagerCLIInstance.delete(RHUA, "haproxy", force=True)
