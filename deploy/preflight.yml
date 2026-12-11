@@ -1,0 +1,27 @@
+---
+# file: preflight.yml
+# Verify that every host in the inventory is reachable and that facts (in
+# particular IPv4 addresses) could be gathered for it. This play runs first and
+# aborts the whole run if any host is unreachable, unusable, or has incomplete
+# facts, instead of failing later with a cryptic error while rendering
+# /etc/hosts.
+- name: preflight - verify facts for all hosts
+  hosts: all
+  gather_facts: true
+  any_errors_fatal: true
+  tags: always
+  tasks:
+    # live connectivity check: aborts even if valid facts are cached, so a host
+    # that is actually down is always detected
+    - name: verify connectivity to every host
+      ansible.builtin.ping:
+
+    - name: ensure IPv4 facts are available for every host
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['all_ipv4_addresses'] | default([]) | length > 0
+        fail_msg: >-
+          No IPv4 facts for {{ inventory_hostname }}. Its cached facts are
+          incomplete. Aborting the whole run so no incomplete /etc/hosts is
+          generated.
+        quiet: true

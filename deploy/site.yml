@@ -1,6 +1,11 @@
 ---
 # file: site.yml
 # top-level deployment playbook
+
+# fail fast: gather facts for every host up front, and abort the whole run if
+# any host is unreachable or its facts are incomplete (see preflight.yml)
+- import_playbook: preflight.yml
+
 - hosts: RHUA
   roles:
     - rhui_nodes
