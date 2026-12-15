@@ -60,6 +60,7 @@ class TestRhuiManagerStatus():
             doc = yaml.safe_load(configfile)
             self.good_repo = doc["status_repos"]["good"]
             self.bad_repo = doc["status_repos"]["bad"]
+            self.custom_repo = "Cus"
 
     @staticmethod
     def setup_class():
@@ -91,17 +92,24 @@ class TestRhuiManagerStatus():
         nose.tools.eq_(cert_expiration_state_set, {"OK"})
 
     def test_02_add_repos(self):
-        """add the good test repo"""
+        """add the good test repo and the custom repo"""
         RHUIManagerCLI.repo_add_by_repo(RHUA, [self.good_repo])
+        RHUIManagerCLI.repo_create_custom(RHUA, self.custom_repo)
 
-    @staticmethod
-    def test_03_status():
-        """run the status command with the unsynced repo"""
+    def test_03_status(self):
+        """run the status command with the unsynced repo and the custom repo"""
         expected_exit_code = OK
         Expect.expect_retval(RHUA, CMD, expected_exit_code, TIMEOUT)
         # also check the freshness at this point, expect "misconfiguration"
         expected_exit_code = FRESHNESS_MISCONFIGURED
         Expect.expect_retval(RHUA, FRESH_CMD, expected_exit_code, TIMEOUT)
+        # and now the custom repo
+        _, stdout, _ = RHUA.exec_command(VERBOSE_CMD)
+        output_list = stdout.read().decode().splitlines()
+        status_list = [Util.uncolorify(ln) for ln in output_list if ln.startswith(self.custom_repo)]
+        nose.tools.ok_(status_list, msg="The status of the custom repo wasn't reported.")
+        status = status_list[0].split(". ")[-1]
+        nose.tools.eq_(status, "Custom, uploaded locally")
 
     @staticmethod
     def test_04_add_cds_hap():
@@ -154,17 +162,17 @@ class TestRhuiManagerStatus():
         Expect.expect_retval(RHUA, f"{MACH_READ_CMD} {MACH_READ_FILE}")
         _, stdout, _ = RHUA.exec_command(f"rhua cat {MACH_READ_FILE}")
         repo_states = json.load(stdout)
-        # are both test repos present?
+        # are all test repos present?
         actual_repo_ids = [repo["id"] for repo in repo_states]
         actual_repo_ids.sort()
-        expected_repo_ids = [self.good_repo, self.bad_repo]
+        expected_repo_ids = [self.custom_repo, self.good_repo, self.bad_repo]
         expected_repo_ids.sort()
         nose.tools.eq_(actual_repo_ids, expected_repo_ids)
         # split the output
-        if actual_repo_ids[0] == self.good_repo:
-            actually_good_repo, actually_bad_repo = repo_states
+        if actual_repo_ids[1] == self.good_repo:
+            actually_custom_repo, actually_good_repo, actually_bad_repo = repo_states
         else:
-            actually_bad_repo, actually_good_repo = repo_states
+            actually_custom_repo, actually_bad_repo, actually_good_repo = repo_states
         # check the good repo
         nose.tools.ok_(not actually_good_repo["last_sync_exception"])
         nose.tools.ok_(not actually_good_repo["last_sync_traceback"])
@@ -179,6 +187,8 @@ class TestRhuiManagerStatus():
         nose.tools.ok_(actually_bad_repo["last_sync_date"])
         nose.tools.ok_(actually_bad_repo["repo_published"])
         nose.tools.eq_(actually_bad_repo["group"], "redhat")
+        # check the custom repo
+        nose.tools.eq_(actually_custom_repo["group"], "custom")
 
     def test_11_check_broken_ssl_cert(self):
         """remove the SSL cert from the CDS, check status, and expect yet another bad status"""
@@ -235,6 +245,7 @@ class TestRhuiManagerStatus():
     def test_99_cleanup(self):
         """clean up"""
         Expect.expect_retval(RHUA, f"rhua rm -f {MACH_READ_FILE}")
+        RHUIManagerCLI.repo_delete(RHUA, self.custom_repo)
         RHUIManagerCLI.repo_delete(RHUA, self.good_repo)
         if not getenv("RHUISKIPSETUP"):
             RHUIManager.remove_rh_certs(RHUA)
