@@ -82,8 +82,8 @@ def test_05_undesired_egress():
     """check for admitted egress involving a third party"""
     # Pulp analytics are suppossed to be disabled
     # First check the settings
-    settings = "/var/lib/rhui/config/pulp/settings.py"
-    Expect.expect_retval(RHUA, rf"grep -i 'analytics\s*=\s*false' {settings}")
+    settings = Helpers.get_pulp_settings(RHUA)
+    nose.tools.ok_(not settings["ANALYTICS"], msg=f"unexpected value: {settings['ANALYTICS']}")
     # Then check the logs
     log = "/var/lib/rhui/log/pulp/worker.log"
     Expect.expect_retval(RHUA,

@@ -1,5 +1,6 @@
 """Helper Functions for RHUI Test Cases"""
 
+import ast
 from os.path import basename
 import time
 
@@ -174,3 +175,16 @@ class Helpers():
         """check if the container auth file exists (on the RHUA)"""
         auth_check_cmd = "test -f /var/lib/rhui/.config/containers/auth.json"
         return connection.recv_exit_status(auth_check_cmd) == 0
+
+    @staticmethod
+    def get_pulp_settings(connection):
+        """retrieve Pulp settings and return a dict with them"""
+        _, stdout, _ = connection.exec_command("cat /var/lib/rhui/config/pulp/settings.py")
+        output = stdout.read().decode()
+        tree = ast.parse(output)
+        settings = {}
+        for node in tree.body:
+            key = node.targets[0].id
+            value = ast.get_source_segment(output, node.value)
+            settings[key] = ast.literal_eval(value)
+        return settings

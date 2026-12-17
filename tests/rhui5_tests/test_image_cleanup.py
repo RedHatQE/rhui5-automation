@@ -18,6 +18,7 @@ import yaml
 from rhui5_tests_lib.cfg import Config
 from rhui5_tests_lib.installer import RHUIInstaller
 from rhui5_tests_lib.conmgr import ConMgr
+from rhui5_tests_lib.helpers import Helpers
 from rhui5_tests_lib.rhuimanager import RHUIManager
 from rhui5_tests_lib.rhuimanager_cmdline_instance import RHUIManagerCLIInstance
 
@@ -92,6 +93,17 @@ class TestImageCleanup():
     def test_07_force_rhua_image(self):
         """check if the installer refuses a non-default RHUA image without --force"""
         RHUIInstaller.rerun(rhua_image="rhui5/rhua-rhel9:latest", expect_trouble=True, force=False)
+
+    def test_08_secret_key_preserved(self):
+        """check if the installer didn't mangle the Pulp secret key when it was rerun"""
+        # known length of `openssl rand -base64 40`, as used by rhui-installer
+        expected_secret_key_length = 56
+        settings = Helpers.get_pulp_settings(RHUA)
+        secret_key = settings["SECRET_KEY"]
+        # check the length
+        nose.tools.eq_(len(secret_key), expected_secret_key_length)
+        # we know there should be base64 padding with two equal signs; if not, the installer ate it
+        nose.tools.ok_(secret_key.endswith("=="), msg=f"unexpected value: {secret_key}")
 
     def test_99_cleanup(self):
         """clean up"""
