@@ -264,6 +264,20 @@ def test_21_check_cleanup():
     # for RHBZ#1640002
     nose.tools.ok_(not Helpers.check_service(HAPROXY, "haproxy", "ha"),
                    msg="haproxy is still running on " + HA_HOSTNAME)
+
+def test_22_hostfile():
+    '''
+    add an HAProxy with a custom SSH hostfile and check if rhui-manager status works
+    '''
+    hosts_file = "/root/my_hostfile"
+    hosts_file_host = f"/var/lib/rhui{hosts_file}"
+    ConMgr.add_ssh_keys(RHUA, [HA_HOSTNAME], hosts_file_host=hosts_file_host)
+    status = RHUIManagerCLIInstance.add(RHUA, "haproxy", HA_HOSTNAME, hosts_file)
+    nose.tools.ok_(status, msg=f"unexpected addition status: {status}")
+    Expect.expect_retval(RHUA, "rhua rhui-manager status")
+    RHUIManagerCLIInstance.delete(RHUA, "haproxy", [HA_HOSTNAME], force=True)
+    ConMgr.remove_ssh_keys(RHUA, keep_localhost=False, hosts_file=hosts_file)
+
 def teardown():
     '''
     announce the end of the test run

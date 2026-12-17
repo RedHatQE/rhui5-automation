@@ -75,16 +75,16 @@ class ConMgr():
         return Connection(hostname or ConMgr.get_rhua_hostname(), username, sshkey)
 
     @staticmethod
-    def add_ssh_keys(connection, hostnames, keytype="rsa"):
+    def add_ssh_keys(connection, hostnames, keytype="rsa",
+                     hosts_file_host="/var/lib/rhui/root/.ssh/known_hosts"):
         """gather SSH keys for the given hosts"""
-        hosts_file = "/var/lib/rhui/root/.ssh/known_hosts"
         Expect.expect_retval(connection,
-                             f"ssh-keyscan -t {keytype} {' '.join(hostnames)} >> {hosts_file}")
+                             f"ssh-keyscan -t {keytype} {' '.join(hostnames)} >> {hosts_file_host}")
 
     @staticmethod
-    def remove_ssh_keys(connection, hostnames="", keep_localhost=True):
+    def remove_ssh_keys(connection, hostnames="", keep_localhost=True,
+                        hosts_file="/root/.ssh/known_hosts"):
         """remove SSH keys that belong to the given (or all) hosts"""
-        hosts_file = "/root/.ssh/known_hosts"
         key_file_exists = connection.recv_exit_status(f"rhua test -f {hosts_file}") == 0
         if key_file_exists:
             if not hostnames:
@@ -94,4 +94,4 @@ class ConMgr():
                     Expect.expect_retval(connection, f"rhua rm -f {hosts_file}")
                 return
             for host in hostnames:
-                Expect.expect_retval(connection, f"rhua ssh-keygen -R {host}")
+                Expect.expect_retval(connection, f"rhua ssh-keygen -R {host} -f {hosts_file}")

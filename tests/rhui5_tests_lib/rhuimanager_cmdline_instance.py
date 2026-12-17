@@ -30,6 +30,7 @@ class RHUIManagerCLIInstance():
     @staticmethod
     def add(connection, node_type,
             hostname="",
+            hostfile="",
             image="",
             ssl_crt="", ssl_key="",
             haproxy_config_file="",
@@ -52,6 +53,8 @@ class RHUIManagerCLIInstance():
         auth_exists = Helpers.auth_exists(connection)
         cmd = f"rhua rhui-manager {node_type} add " + \
               f"--hostname {hostname} --ssh_user {SUDO_USER_NAME} --keyfile_path {SUDO_USER_KEY}"
+        if hostfile:
+            cmd += f" --hostfile {hostfile}"
 
         registry_data = Config.get_registry_data(connection)
         registry, username, password = registry_data[:3]
